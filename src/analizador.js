@@ -1,9 +1,15 @@
 // Lector de PDF del cotizador: lee tamaño y cobertura de cada página en la computadora del cliente,
 // separa el archivo por tamaño (un trabajo por tamaño) y completa el cotizador solo.
 // Si el archivo pesa más de 20 MB, lo aplana (lo convierte en imágenes a 300 dpi) antes de subirlo.
-import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+// No descargar los motores PDF hasta que se elija un archivo.
+async function loadPdfTools() {
+  const [pdfjs] = await Promise.all([
+    import("../vendor/pdf.min.mjs"),
+    import("../vendor/pdf-lib.min.js"),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
+  return pdfjs;
+}
 
 const CFG = Object.assign({
   lineasHasta: 15,      // % de cobertura
@@ -271,11 +277,14 @@ async function handleFile(file) {
   $("lector-copies").value = "1"; renderExtra();
   renderGroups();
   $("lector-drop").classList.add("is-busy");
+  let pdfTask;
   try {
     setMsg("Abriendo el archivo…");
     const t0 = performance.now();
     const srcBytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = await pdfjsLib.getDocument({ data: srcBytes.slice() }).promise;
+    const pdfjsLib = await loadPdfTools();
+    pdfTask = pdfjsLib.getDocument({ data: srcBytes.slice() });
+    const pdf = await pdfTask.promise;
     const pages = [];
     st.numPages = pdf.numPages;
     for (let n = 1; n <= pdf.numPages; n++) {
@@ -341,6 +350,7 @@ async function handleFile(file) {
     setMsg("No pudimos leer este PDF. Cargá el trabajo a mano más abajo (podés adjuntar el archivo igual).", "error");
   } finally {
     st.busy = false;
+    if (pdfTask) pdfTask.destroy().catch(console.warn);
     $("lector-drop").classList.remove("is-busy");
   }
 }

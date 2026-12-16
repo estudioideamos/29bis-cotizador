@@ -84,3 +84,7 @@ git push -u origin main
 ```
 
 Así queda completamente separado del proyecto IVESS.
+
+## Actualizar las bibliotecas de PDF
+
+La web usa los archivos locales de `vendor/`. Después de actualizar el archivo de bloqueo, ejecutá `npm ci --ignore-scripts`, `npm run vendor` y `npm audit`. Incluí los archivos regenerados y sus licencias en el mismo cambio. Probá la operación de PDF antes de publicar. El control de mantenimiento comprueba que coincidan las versiones.

@@ -83,23 +83,14 @@ function doPost(e) {
     return handleUploadAction_(body);
   }
 
+  const customerEmail = String(body && body.customer && body.customer.email ? body.customer.email : "").trim();
+  if (customerEmail.length > 254 || !isValidEmail_(customerEmail)) {
+    return jsonResponse({ ok: false, message: "Ingresá un email válido." });
+  }
+
   const lock = LockService.getDocumentLock();
   try {
     lock.waitLock(30000);
-    const customerEmail = String(body && body.customer && body.customer.email ? body.customer.email : "").trim();
-    if (!customerEmail) {
-      return jsonResponse({
-        ok: false,
-        message: "El email del cliente es obligatorio."
-      });
-    }
-    if (!isValidEmail_(customerEmail)) {
-      return jsonResponse({
-        ok: false,
-        message: `El email ingresado no es vÃ¡lido: ${customerEmail}`
-      });
-    }
-
     const ss = SpreadsheetApp.openById(SHEET_ID);
     const sh = getOrCreateSheet_(ss, ORDERS_SHEET);
     ensureOrdersHeader_(sh);
